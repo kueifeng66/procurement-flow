@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>採購流程圖</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0d1b2a}
+body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;color:#17283a}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;background:#eef2f5;overflow:hidden}
+h1{position:absolute;left:40px;top:28px;font-size:44px;font-weight:700;color:#12304a;letter-spacing:2px}
+.sub{position:absolute;left:44px;top:88px;font-size:20px;color:#5a6b7b}
+.legend{position:absolute;right:40px;top:40px;display:flex;gap:12px}
+.legend button{font:inherit;font-size:18px;padding:8px 16px;border:2px solid var(--c);background:#fff;color:var(--c);border-radius:6px;cursor:pointer}
+.legend button.on{background:var(--c);color:#fff}
+svg{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+.node{position:absolute;width:240px;height:170px;background:#fff;border:2px solid #cbd5de;border-left:10px solid var(--c);border-radius:8px;padding:14px 14px 12px 16px;cursor:pointer;transition:transform .15s,box-shadow .15s,opacity .2s}
+.node:hover{transform:translateY(-3px);box-shadow:0 6px 16px rgba(18,48,74,.18)}
+.node.sel{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}
+.node.dim{opacity:.25}
+.node .tag{font-size:16px;color:var(--c);font-weight:700}
+.node .t{font-size:25px;font-weight:700;line-height:1.25;margin:4px 0 6px}
+.node .s{font-size:16px;line-height:1.4;color:#506172}
+.node.skip{border-style:dashed;background:#f6f1e4}
+.node .ck{position:absolute;right:10px;top:8px;width:28px;height:28px;border-radius:50%;background:#2e9e5b;color:#fff;font-size:18px;line-height:28px;text-align:center;display:none}
+.node.done .ck{display:block}
+.node.done{background:#f1f9f4}
+.call{position:absolute;height:170px;border-radius:8px;padding:18px 24px;font-size:20px;line-height:1.6;background:#fff7e0;border:2px dashed #d9a62e;color:#5b4310}
+.call b{display:block;font-size:22px;margin-bottom:4px}
+.call.info{background:#e8f1f8;border-color:#7ea6c6;color:#1f4361}
+#panel{position:absolute;left:1400px;top:130px;width:480px;height:860px;background:#12304a;color:#fff;border-radius:10px;padding:28px 30px;display:flex;flex-direction:column}
+#panel .ph{font-size:18px;font-weight:700;padding:4px 12px;border-radius:4px;align-self:flex-start;background:var(--c)}
+#panel h2{font-size:34px;margin:14px 0 14px;line-height:1.3}
+#panel ul{list-style:none;overflow:hidden;flex:1;font-size:20px;line-height:1.55}
+#panel li{padding:3px 0 3px 22px;position:relative}
+#panel li::before{content:"";position:absolute;left:4px;top:15px;width:8px;height:8px;border-radius:50%;background:#7fb4dc}
+#panel li.sub2{padding-left:44px;font-size:18px;color:#c9dcec}
+#panel li.sub2::before{left:26px;background:#4f7fa3}
+#panel li.warn{color:#ffd37a}
+.btns{display:flex;gap:12px;margin-top:14px}
+.btns button{flex:1;font:inherit;font-size:20px;padding:12px;border-radius:6px;border:2px solid #7fb4dc;background:transparent;color:#fff;cursor:pointer}
+.btns button:hover{background:#1d4668}
+.btns .ok{background:#2e9e5b;border-color:#2e9e5b}
+.hint{font-size:15px;color:#8fb0cc;margin-top:10px;text-align:center}
+.hint .lk{font:inherit;font-size:16px;background:none;border:0;color:#ffd37a;text-decoration:underline;cursor:pointer;margin:0 8px}
+button:focus-visible,.node:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <h1>採購流程圖</h1>
+  <div class="sub">從採購簽到驗收付款｜點選步驟看細節，←／→ 切換步驟</div>
+  <div class="legend" id="legend"></div>
+  <svg id="lines"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b7f92"/></marker></defs></svg>
+  <div id="panel"></div>
+</div>
+<script>
+const PH=[{n:"立案與招標",c:"#1f4e79"},{n:"開標・底價・決標",c:"#0f7b6c"},{n:"決標後作業",c:"#a8690f"},{n:"驗收與付款",c:"#7a3e6b"}];
+// r=列 c=欄 ph=階段
+const N=[
+{n:"步驟 0",t:"採購簽",s:"取得核准，啟動採購案",ph:0,r:0,c:0,d:["先上採購簽，取得核准。","核准簽影本於下一步招標文件簽中檢附。"]},
+{n:"步驟 1",t:"內網立案",s:"內網登錄並取得案號",ph:0,r:0,c:1,d:["於內網登錄並取得案號（內網立案）。"]},
+{n:"步驟 2",t:"招標文件簽",s:"附自主檢核表與招標文件(稿)",ph:0,r:0,c:2,d:["事先填寫採購案件自主檢核表 → 第一階段：立案及招標前置作業。","簽內附：","核准簽影本","採購案件【第一階段自主檢核表】","招標文件(稿)，共12項：","1 招標文件清單　2 招標投標及契約文件　3 投標標價清單　4 投標須知","5 資訊服務採購契約　6 工作說明書　7 廠商資格審查登記表","8 飛航服務總臺契約廠商廉政相關規定告知書　9 出席代表授權書","10 投標廠商聲明書　11 外部人員保密切結書　12 投標專用信封封面","此簽於「屬性變更」選「密」等；解密條件：本件於公布時解密，本件至112年1月2日解密（用黃色卷宗）。"],sub:[2,3,4,5,6,7,8,9,10]},
+{n:"步驟 3-0",t:"開標前通知",s:"發開會通知單",ph:1,r:1,c:0,d:["開標前發【開會通知單】。","出席者：原廠、政風室、主計室。"]},
+{n:"步驟 3-1",t:"開標",s:"審查文件，取得廠商標價",ph:1,r:1,c:1,d:["請廠商準備文件進行審查。","準備【投標廠商報到單】：廠商簽名、用印。","準備【開決標紀錄】：總臺人員簽名——記錄、監辦人員、主持人。","以上完成後，得到廠商的投標標價。"]},
+{n:"步驟 3-2",t:"送底價審議文件",s:"開會前交供應室，並備底價表",ph:1,r:1,c:2,d:["須於開標、比價或議價前10日交給底價審議小組：","a. 總臺底價表（含底價建議說明）：開會當天帶到總臺。底價表1份（自己簽名、單位主管簽名），底價說明數份（依委員人數）。","開會前交給供應室：","b. 投標須知　c. 投標標價清單　d. 採購契約","e. 規格說明書／技術規格書／工作說明書(TSP/SOW)","供應室會發「開會通知單」。"],sub:[2,3,4,5]},
+{n:"步驟 3-4",t:"底價審議會",s:"說明訂定底價的理由",ph:1,r:1,c:3,d:["開【底價審議訂定事宜】會議。","準備底價表1份、底價說明數份。","屆時說明底價訂定理由。","底價不能高於廠商標價。"],warn:[3]},
+{n:"步驟 3-5・3-6",t:"議價、決標",s:"取底價封，現場議價決標",ph:1,r:1,c:4,d:["收到訂完底價的「底價封」（不可以打開）。","與區臺長定好時間後，發「開會通知單」進行議價、決標。","當天準備：","a.【廠商報到單】","b.【減價單】：議價過程請廠商簽名蓋章","c.【決標標價清單】、d.【開決標紀錄】：決標後現場用電腦打字、印出簽名","要確認決標標價清單內容與投標標價清單內容一致。"],sub:[3,4,5,6],warn:[7]},
+{n:"步驟 4",t:"決標後上簽",s:"第二階段檢核表＋決標公告",ph:2,r:2,c:0,d:["上簽【第二階段自主檢核表】。","上政府採購網先編【決標公告(稿)】，存在暫存區。","簽奉核可後，正式發出決標公告。","製作「合約書」。","再到內網填寫採購「決標填報」。"]},
+{n:"步驟 5",t:"發函廠商",s:"紙本發函（今年不用）",ph:2,r:2,c:1,skip:1,d:["紙本發函通知廠商決標結果。","再發函廠商契約書正、副本各1份（依勞物採購契約第1條第8項規定辦理）。","這個步驟今年不用。"],warn:[2]},
+{n:"步驟 6",t:"用印申請",s:"廠商送合約書後辦理",ph:2,r:2,c:2,d:["廠商送合約書來後，於公文系統進行用印申請單。"]},
+{n:"步驟 7",t:"驗收申請",s:"填上版申請單，72小時信心測試",ph:3,r:2,c:3,d:["填寫上版申請單。","進行72小時信心測試。"]},
+{n:"步驟 8",t:"驗收簽",s:"附主持人建議名單與契約條文",ph:3,r:2,c:4,d:["驗收簽，附：","驗收主持人建議名單","契約條文","發驗收的開會通知單。"]},
+{n:"步驟 9",t:"結算驗收證明書",s:"驗收後撰寫",ph:3,r:3,c:0,d:["驗收後撰寫勞務結算驗收證明書。"]},
+{n:"步驟 10",t:"付款與保固",s:"請主計用印，處理保固金",ph:3,r:3,c:1,d:["付款：勞務結算驗收證明書1式4份，請主計用印。","拿到保固書，並處理保固保證金。","發函廠商用印後的勞務結算驗收證明書。"]}
+];
+const W=240,H=170,X0=40,PX=270,Y0=130,PY=230;
+const stage=document.getElementById('stage'),svg=document.getElementById('lines');
+const KEY='procurement-flow-done-v1';
+function load(){try{return new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){return new Set()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch(e){}}
+const done=load();let cur=0,filter=null;
+// callouts
+function call(cls,x,y,w,h,html){const e=document.createElement('div');e.className='call '+cls;Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});e.innerHTML=html;stage.appendChild(e)}
+call('',X0+3*PX,Y0,510,H,'<b>金額 300 萬以上</b>開標 → 底價審議小組 → 議價、決標，三者要分別進行。先讓廠商投標（開標）。');
+call('info',X0+2*PX,Y0+3*PY,780,H,'<b>表單請用內網最新版</b>web3.anws.gov.tw → 業務專區 → 採購園地 → 招標文件及表格 → 總臺。這裡的自主檢核表才是最新的，因為總臺有加幾項進去。');
+// nodes
+const els=N.map((o,i)=>{const e=document.createElement('div');e.className='node'+(o.skip?' skip':'');e.tabIndex=0;
+e.style.cssText=`left:${X0+o.c*PX}px;top:${Y0+o.r*PY}px;--c:${PH[o.ph].c}`;
+e.innerHTML=`<span class="ck">✓</span><div class="tag">${o.n}</div><div class="t">${o.t}</div><div class="s">${o.s}</div>`;
+e.onclick=()=>sel(i);e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();sel(i)}};stage.appendChild(e);return e});
+// connectors
+N.slice(1).forEach((b,j)=>{const a=N[j];const ax=X0+a.c*PX,ay=Y0+a.r*PY,bx=X0+b.c*PX,by=Y0+b.r*PY;let d;
+if(a.r===b.r)d=`M${ax+W} ${ay+H/2}H${bx-4}`;
+else{const m=ay+H+30;d=`M${ax+W/2} ${ay+H}V${m}H${bx+W/2}V${by-4}`}
+const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke','#6b7f92');p.setAttribute('stroke-width','3');p.setAttribute('marker-end','url(#ar)');if(b.skip||a.skip)p.setAttribute('stroke-dasharray','8 6');svg.appendChild(p)});
+// legend
+const lg=document.getElementById('legend');
+PH.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.n;b.style.setProperty('--c',p.c);b.onclick=()=>{filter=filter===i?null:i;[...lg.children].forEach((x,k)=>x.classList.toggle('on',filter===k));els.forEach((e,k)=>e.classList.toggle('dim',filter!==null&&N[k].ph!==filter))};lg.appendChild(b)});
+// panel
+const P=document.getElementById('panel');
+function sel(i){cur=i;const o=N[i];els.forEach((e,k)=>e.classList.toggle('sel',k===i));
+const li=o.d.map((t,k)=>`<li class="${(o.sub||[]).includes(k)?'sub2':''} ${(o.warn||[]).includes(k)?'warn':''}">${t}</li>`).join('');
+P.style.setProperty('--c',PH[o.ph].c);
+P.innerHTML=`<span class="ph">${PH[o.ph].n}</span><h2>${o.n}｜${o.t}</h2><ul>${li}</ul>
+<div class="btns"><button id="pv">← 上一步</button><button id="ok" class="ok">${done.has(i)?'取消完成':'標記完成'}</button><button id="nx">下一步 →</button></div>
+<div class="hint">進度會自動存在此瀏覽器；換電腦或瀏覽器請用匯出／匯入<br><button class="lk" id="ex">匯出進度</button><button class="lk" id="im">匯入進度</button><button class="lk" id="rs">清除全部進度</button><input type="file" id="fi" accept=".json,application/json" hidden></div>`;
+ex.onclick=()=>{const b=new Blob([JSON.stringify({app:'procurement-flow',v:1,saved:new Date().toISOString(),done:[...done].sort((a,b)=>a-b)},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='採購流程進度.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+im.onclick=()=>fi.click();
+fi.onchange=()=>{const f=fi.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(j.app!=='procurement-flow'||!Array.isArray(j.done))throw 0;const v=j.done.filter(n=>Number.isInteger(n)&&n>=0&&n<N.length);done.clear();v.forEach(n=>done.add(n));save();els.forEach((e,k)=>e.classList.toggle('done',done.has(k)));sel(cur);alert('已匯入進度：共 '+v.length+' 個步驟已完成')}catch(e){alert('匯入失敗：這不是有效的進度檔')}};r.readAsText(f)};
+rs.onclick=()=>{if(done.size&&!confirm('確定清除全部「標記完成」的進度？'))return;done.clear();save();els.forEach(e=>e.classList.remove('done'));sel(i)};
+pv.onclick=()=>sel(Math.max(0,i-1));nx.onclick=()=>sel(Math.min(N.length-1,i+1));
+ok.onclick=()=>{done.has(i)?done.delete(i):done.add(i);els[i].classList.toggle('done',done.has(i));save();sel(i)}}
+document.addEventListener('keydown',k=>{if(k.key==='ArrowRight')sel(Math.min(N.length-1,cur+1));if(k.key==='ArrowLeft')sel(Math.max(0,cur-1))});
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+addEventListener('resize',fit);fit();done.forEach(i=>els[i]&&els[i].classList.add('done'));sel(0);
+</script>
+</body>
+</html>
